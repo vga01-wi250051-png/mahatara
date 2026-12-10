@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily list | To-do</title>
+<style>
+:root{font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#20243b;background:#f3f4fb;font-synthesis:none}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px}.app{width:min(100%,560px);background:#fff;border-radius:22px;padding:clamp(24px,6vw,42px);box-shadow:0 20px 70px #252c5520}.eyebrow{color:#7773d8;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}h1{font-size:clamp(32px,8vw,48px);margin:8px 0}.subtitle{color:#73778d;margin:0 0 28px}.form{display:flex;gap:10px}.form input{min-width:0;flex:1;padding:13px 15px;border:1px solid #dfe1ee;border-radius:10px;font:inherit}.form button{border:0;border-radius:10px;background:#5a52d6;color:#fff;padding:0 20px;font-weight:800;cursor:pointer}.summary{display:flex;justify-content:space-between;color:#74788d;font-size:14px;margin:22px 0 10px}.list{list-style:none;padding:0;margin:0}.task{display:flex;align-items:center;gap:12px;padding:14px 2px;border-bottom:1px solid #ececf3}.task input{width:19px;height:19px;accent-color:#5a52d6}.task span{flex:1;overflow-wrap:anywhere}.task.done span{text-decoration:line-through;color:#999daf}.delete{border:0;background:transparent;color:#9b4a57;font-size:13px;font-weight:700;cursor:pointer}.empty{padding:24px 0;text-align:center;color:#8a8da0}.back{display:block;text-align:center;margin-top:24px;color:#625bd0;text-decoration:none;font-weight:700}
+</style>
+</head>
+<body>
+<main class="app"><span class="eyebrow">A little progress, every day</span><h1>My tasks</h1><p class="subtitle">Write it down. Check it off. Keep going.</p>
+<form class="form" id="task-form"><input id="task-input" type="text" maxlength="120" placeholder="What needs doing?" aria-label="New task" required><button type="submit">Add task</button></form>
+<div class="summary"><span id="task-count">0 tasks left</span><button class="delete" id="clear-done" type="button">Clear completed</button></div><ul class="list" id="task-list"></ul><a class="back" href="../../index.html">← Back to portfolio</a></main>
+<script>
+var storageKey="portfolio-todo-tasks";
+var form=document.getElementById("task-form"),input=document.getElementById("task-input"),list=document.getElementById("task-list"),count=document.getElementById("task-count");
+var tasks=[];
+try{var saved=JSON.parse(localStorage.getItem(storageKey)||"[]");if(Array.isArray(saved))tasks=saved.filter(function(task){return task&&typeof task.text==="string"&&typeof task.done==="boolean"})}catch(error){console.error("Could not load saved tasks.",error)}
+function save(){try{localStorage.setItem(storageKey,JSON.stringify(tasks))}catch(error){console.error("Could not save tasks.",error)}}
+function render(){
+  list.replaceChildren();
+  var remaining=tasks.filter(function(task){return !task.done}).length;
+  count.textContent=remaining+" task"+(remaining===1?"":"s")+" left";
+  if(!tasks.length){var empty=document.createElement("li");empty.className="empty";empty.textContent="Nothing on your list yet. Add your first task above.";list.appendChild(empty);return}
+  tasks.forEach(function(task,index){
+    var item=document.createElement("li"),checkbox=document.createElement("input"),label=document.createElement("span"),remove=document.createElement("button");
+    item.className="task"+(task.done?" done":"");checkbox.type="checkbox";checkbox.checked=task.done;checkbox.setAttribute("aria-label","Mark "+task.text+" complete");
+    checkbox.addEventListener("change",function(){tasks[index].done=checkbox.checked;save();render()});
+    label.textContent=task.text;remove.type="button";remove.className="delete";remove.textContent="Delete";remove.setAttribute("aria-label","Delete "+task.text);
+    remove.addEventListener("click",function(){tasks.splice(index,1);save();render()});item.append(checkbox,label,remove);list.appendChild(item);
+  });
+}
+form.addEventListener("submit",function(event){event.preventDefault();var text=input.value.trim();if(!text)return;tasks.unshift({text:text,done:false});save();render();form.reset();input.focus()});
+document.getElementById("clear-done").addEventListener("click",function(){tasks=tasks.filter(function(task){return !task.done});save();render()});
+render();
+</script>
+</body></html>

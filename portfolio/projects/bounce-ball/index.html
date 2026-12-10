@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Help a happy red ball explore a forest, collect coins, and reach the finish.">
+<title>Red Bounce Ball | Games &amp; Fun</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff8e8;background:#10261d;font-synthesis:none}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:clamp(12px,3vw,34px);background:radial-gradient(ellipse at 50% 0,#426b3b 0,#1d432f 42%,#0d211a 100%)}
+.game{width:min(100%,1120px);padding:clamp(16px,3vw,30px);border:1px solid #d5ef8c55;border-radius:26px;background:linear-gradient(145deg,#244b31f2,#142d23f5);box-shadow:0 28px 80px #06120d99,inset 0 1px #ffffff18}
+.eyebrow{color:#e5ef85;font-size:12px;font-weight:900;letter-spacing:.18em;text-transform:uppercase}
+h1{font-size:clamp(30px,5vw,48px);letter-spacing:-.055em;line-height:1;margin:8px 0;color:#fff5d8;text-shadow:0 3px #312617}
+.intro{color:#d5e8bd;margin:0 0 17px}
+.arena{position:relative;overflow:hidden;border:3px solid #c9ee76;border-radius:18px;background:#19392c;line-height:0;box-shadow:0 0 0 4px #542e20,0 12px 30px #07180f99}
+canvas{display:block;width:100%;height:auto;touch-action:none;outline:none}
+.arena.is-ready canvas{cursor:pointer}
+canvas:focus-visible{outline:3px solid #ffdc3d;outline-offset:-5px}
+.hud{position:absolute;z-index:2;inset:12px 13px auto;display:grid;grid-template-columns:1fr minmax(155px,250px) 1fr;align-items:start;gap:10px;pointer-events:none}
+.hud-left{display:flex;align-items:flex-start;gap:8px}
+.life-panel,.coin-panel{display:flex;align-items:center;gap:8px;min-height:46px;padding:5px 12px;border:2px solid #f5d58b88;border-radius:99px;background:linear-gradient(#53301ddd,#251d1ade);box-shadow:0 3px 0 #30140e,0 5px 12px #10130b99;color:#fff;font-size:16px;font-weight:900}
+.life-icon{position:relative;width:34px;height:34px;border:2px solid #f68a5b;border-radius:50%;background:radial-gradient(circle at 35% 25%,#ffb18a,#f6322c 52%,#94101a);box-shadow:inset 0 -4px 0 #8e1217,0 0 8px #ff604c99}
+.life-icon i{position:absolute;top:8px;left:8px;width:5px;height:9px;border-radius:50%;background:#fff;box-shadow:10px 0 0 #fff}
+.life-icon b{position:absolute;left:10px;top:19px;width:10px;height:5px;border-bottom:2px solid #491311;border-radius:0 0 10px 10px}
+.level-panel{display:flex;align-items:center;gap:8px;min-height:46px;padding:4px 12px 4px 6px;border:3px solid #a84c26;border-radius:99px;background:linear-gradient(#702617,#391610);box-shadow:0 3px 0 #2a100c,0 5px 12px #10130b99}
+.level-star{color:#ffdf4f;font-size:31px;line-height:1;text-shadow:0 2px 0 #a64c14,0 0 10px #ffd74399}
+.progress-track{height:20px;flex:1;overflow:hidden;border-radius:99px;background:#31110f;border:2px solid #a85334;box-shadow:inset 0 2px 3px #160907}
+.progress-fill{width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#92f348,#25d43e);box-shadow:0 0 10px #7fff42;transition:width .15s linear}
+.level-number{min-width:38px;text-align:center;color:#fff;font-weight:900;font-size:16px;text-shadow:0 2px 3px #25100d}
+.pause-button{justify-self:end;pointer-events:auto;width:50px;height:50px;border:3px solid #a8ff63;border-radius:11px;background:linear-gradient(#38ff46,#08ad34);box-shadow:0 3px 0 #08752a,0 0 15px #25ef4699,0 5px 12px #09271988;color:#fff;font-size:24px;font-weight:900;line-height:1;cursor:pointer}
+.pause-button:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.pause-button:focus-visible,.actions button:focus-visible,.pause-menu button:focus-visible,.mobile-controls button:focus-visible,.back:focus-visible{outline:3px solid #ffdf4f;outline-offset:3px}
+.controls{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:17px}
+.help{color:#d5e8bd;font-size:13px}
+.actions{display:flex;gap:9px;flex-wrap:wrap}
+.pause-menu{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+.actions button,.pause-menu button,.mobile-controls button{border:2px solid #fff080;border-radius:99px;background:linear-gradient(#ffeb58,#f4a91d);box-shadow:0 3px 0 #9a5119;color:#39240e;padding:10px 19px;font:900 14px system-ui,sans-serif;cursor:pointer}
+.actions button:hover,.pause-menu button:hover,.mobile-controls button:hover{filter:brightness(1.08)}
+.actions button.secondary{background:#ffffff17;color:#fff5d8;border:1px solid #ffffff66;box-shadow:none}
+.high-score-summary{flex-basis:100%;margin:0;color:#fff5d8;text-align:right;font-size:13px}
+.game.is-paused .help{display:none}
+.actions[hidden],.pause-menu[hidden],.high-score-summary[hidden]{display:none}
+.mobile-controls{display:flex;justify-content:center;gap:12px;margin-top:13px}
+.mobile-controls button{width:58px;height:48px;padding:0;font-size:20px;touch-action:none;user-select:none}
+.mobile-controls .jump{width:112px;font-size:14px}
+.back{display:inline-block;margin-top:18px;color:#d5e8bd;font-size:14px;text-decoration:none}
+.back:hover{color:#ffdc3d}
+@media(max-width:620px){
+  body{padding:10px}
+  .game{padding:16px 11px;border-radius:20px}
+  .hud{inset:7px 7px auto;grid-template-columns:1fr 38px;grid-template-rows:auto auto;gap:4px}
+  .hud-left{gap:4px}
+  .life-panel,.coin-panel{min-height:35px;padding:3px 6px;gap:4px;font-size:12px}
+  .life-icon{width:25px;height:25px}
+  .life-icon i{top:5px;left:5px;width:4px;height:7px;box-shadow:8px 0 0 #fff}
+  .life-icon b{top:14px;left:7px}
+  .coin-panel{font-size:11px}
+  .level-panel{grid-column:1 / -1;grid-row:1;justify-self:center;width:min(62%,220px);min-height:35px;padding:3px 5px 3px 3px;gap:3px;border-width:2px}
+  .level-star{font-size:20px}
+  .progress-track{height:15px}
+  .level-number{min-width:27px;font-size:12px}
+  .pause-button{grid-column:2;grid-row:1;width:36px;height:36px;font-size:18px;border-radius:8px;border-width:2px}
+  .hud-left{grid-column:1;grid-row:2}
+  .help{flex-basis:100%;text-align:center}
+  .actions{width:100%}
+  .actions button{flex:1}
+  .pause-menu{width:100%;gap:6px}
+  .pause-menu button{flex:1;padding:10px 6px;font-size:12px}
+  .high-score-summary{text-align:center}
+}
+</style>
+</head>
+<body>
+<main class="game">
+  <div class="arena">
+    <div class="hud">
+      <div class="hud-left">
+        <div class="life-panel" aria-label="Lives remaining">
+          <span class="life-icon" aria-hidden="true"><i></i><i></i><b></b></span>
+          <strong id="lives">3</strong>
+        </div>
+        <div class="coin-panel" aria-label="Coins collected">🪙 <strong id="score">0 / 12</strong></div>
+      </div>
+      <div class="level-panel" aria-label="Level progress">
+        <span class="level-star" aria-hidden="true">★</span>
+        <span class="progress-track"><span class="progress-fill" id="progress"></span></span>
+        <strong class="level-number" id="level">1/3</strong>
+      </div>
+      <button id="pause" class="pause-button" type="button" aria-label="Pause game" aria-pressed="false">Ⅱ</button>
+    </div>
+    <canvas id="game" width="800" height="420" tabindex="0" aria-label="Red Bounce Ball platform game. Move with arrow keys or A and D, jump with Space or Up, collect coins, avoid monsters, and reach the flag."></canvas>
+  </div>
+  <div class="controls">
+    <span class="help">Move: ← → or A / D &nbsp; · &nbsp; Jump: Space / ↑ / W</span>
+    <div class="actions">
+      <button id="start" type="button">Start adventure</button>
+      <button id="restart" class="secondary" type="button">Restart</button>
+    </div>
+    <div id="pauseMenu" class="pause-menu" hidden>
+      <button id="difficulty" type="button" aria-label="Change level">Level: Medium</button>
+      <button id="highScore" type="button">High Score (0)</button>
+    </div>
+    <p id="highScoreSummary" class="high-score-summary" aria-live="polite" hidden></p>
+  </div>
+  <div class="mobile-controls" aria-label="Touch controls">
+    <button type="button" data-control="left" aria-label="Move left">◀</button>
+    <button type="button" data-control="jump" class="jump" aria-label="Jump">JUMP</button>
+    <button type="button" data-control="right" aria-label="Move right">▶</button>
+  </div>
+  <a class="back" href="../../index.html">← Back to portfolio</a>
+</main>
+<script>
+var canvas=document.getElementById("game"),ctx=canvas.getContext("2d");
+var arena=document.querySelector(".arena");
+var gameElement=document.querySelector(".game");
+var scoreElement=document.getElementById("score"),livesElement=document.getElementById("lives");
+var startButton=document.getElementById("start"),restartButton=document.getElementById("restart");
+var pauseButton=document.getElementById("pause"),progressElement=document.getElementById("progress"),levelElement=document.getElementById("level");
+var actionsElement=document.querySelector(".actions"),pauseMenuElement=document.getElementById("pauseMenu");
+var difficultyButton=document.getElementById("difficulty");
+var highScoreButton=document.getElementById("highScore"),highScoreSummary=document.getElementById("highScoreSummary");
+var width=canvas.width,height=canvas.height,worldWidth=2500,cameraX=0,state="ready",score=0,lives=3,animationFrame=0;
+var difficultyLevels=[
+  {id:"easy",label:"Easy",pace:.82},
+  {id:"medium",label:"Medium",pace:1},
+  {id:"hard",label:"Hard",pace:1.24}
+];
+var difficultyIndex=1,scoreStorageAvailable=true;
+var highScores={easy:0,medium:0,hard:0};
+var player={x:58,y:340,r:20,vx:0,vy:0,onGround:false};
+var keys={left:false,right:false,jump:false};
+var platforms=[
+  {x:0,y:360,w:520,h:100},{x:610,y:345,w:390,h:115},
+  {x:1090,y:365,w:420,h:95},{x:1600,y:340,w:410,h:120},
+  {x:2100,y:360,w:400,h:100},{x:330,y:290,w:140,h:18},
+  {x:770,y:275,w:145,h:18},{x:940,y:225,w:115,h:18},
+  {x:1280,y:290,w:135,h:18},{x:1740,y:270,w:140,h:18},
+  {x:1930,y:225,w:110,h:18}
+];
+var startingCoins=[
+  {x:350,y:254},{x:430,y:254},{x:665,y:296},{x:820,y:239},
+  {x:995,y:188},{x:1160,y:312},{x:1335,y:254},{x:1535,y:310},
+  {x:1780,y:233},{x:1982,y:188},{x:2160,y:312},{x:2350,y:312}
+];
+var startingEnemies=[
+  {x:730,minX:660,maxX:930,groundY:345,speed:1.15},
+  {x:1240,minX:1120,maxX:1450,groundY:365,speed:1.3},
+  {x:1760,minX:1640,maxX:1950,groundY:340,speed:1.45}
+];
+var spikes=[
+  {x:885,y:345,w:52},{x:1440,y:365,w:56},{x:1840,y:340,w:60}
+];
+var coins=[],enemies=[];
+function updateDifficultyControls(){
+  var current=difficultyLevels[difficultyIndex];
+  difficultyButton.textContent="Level: "+current.label;
+  difficultyButton.setAttribute("aria-label","Change level. Current level: "+current.label);
+  highScoreButton.textContent="High Score ("+highScores[current.id]+")";
+  if(!highScoreSummary.hidden)showHighScores();
+}
+function showHighScores(){
+  var scores=difficultyLevels.map(function(level){return level.label+": "+highScores[level.id]+" coins"});
+  if(!scoreStorageAvailable)scores.push("Scores could not be saved in this browser.");
+  highScoreSummary.textContent=scores.join(" · ");
+}
+function loadHighScores(){
+  difficultyLevels.forEach(function(level){
+    if(!scoreStorageAvailable)return;
+    try{
+      var saved=window.localStorage.getItem("redBounceBall.highScore."+level.id);
+      var value=Number(saved);
+      if(saved!==null&&isFinite(value)&&value>=0)highScores[level.id]=Math.floor(value);
+    }catch(error){
+      scoreStorageAvailable=false;
+      console.error("Could not load saved high scores.",error);
+    }
+  });
+  updateDifficultyControls();
+}
+function recordHighScore(){
+  var current=difficultyLevels[difficultyIndex];
+  if(score<=highScores[current.id])return;
+  highScores[current.id]=score;
+  if(scoreStorageAvailable){
+    try{
+      window.localStorage.setItem("redBounceBall.highScore."+current.id,String(score));
+    }catch(error){
+      scoreStorageAvailable=false;
+      console.error("Could not save the high score.",error);
+    }
+  }
+  updateDifficultyControls();
+}
+function reset(){
+  cancelAnimationFrame(animationFrame);score=0;lives=3;state="ready";cameraX=0;
+  arena.classList.add("is-ready");
+  gameElement.classList.remove("is-paused");pauseMenuElement.hidden=true;actionsElement.hidden=false;
+  highScoreSummary.hidden=true;
+  canvas.setAttribute("aria-label","Red Bounce Ball title screen. Click the game or press Start adventure to begin.");
+  keys={left:false,right:false,jump:false};
+  player={x:58,y:340,r:20,vx:0,vy:0,onGround:false};
+  coins=startingCoins.map(function(coin){return{x:coin.x,y:coin.y,taken:false}});
+  enemies=startingEnemies.map(function(enemy){return{x:enemy.x,minX:enemy.minX,maxX:enemy.maxX,groundY:enemy.groundY,speed:enemy.speed,alive:true,direction:1}});
+  scoreElement.textContent="0 / "+startingCoins.length;livesElement.textContent=lives;
+  startButton.textContent="Start adventure";pauseButton.textContent="Ⅱ";pauseButton.setAttribute("aria-label","Pause game");pauseButton.setAttribute("aria-pressed","false");
+  progressElement.style.width="0%";levelElement.textContent="1/3";draw();
+}
+function start(){
+  if(state==="playing")return;
+  if(state==="paused"){togglePause();return}
+  if(state==="won"||state==="over")reset();
+  state="playing";arena.classList.remove("is-ready");canvas.setAttribute("aria-label","Red Bounce Ball platform game. Move with arrow keys or A and D, jump with Space or Up, collect coins, avoid monsters, and reach the flag.");startButton.textContent="Playing…";canvas.focus();
+  animationFrame=requestAnimationFrame(tick);
+}
+function togglePause(){
+  if(state==="playing"){
+    state="paused";keys={left:false,right:false,jump:false};startButton.textContent="Resume";
+    gameElement.classList.add("is-paused");actionsElement.hidden=true;pauseMenuElement.hidden=false;
+    highScoreSummary.hidden=true;
+    canvas.setAttribute("aria-label","Game paused. Click the game screen or press Resume to continue.");
+    pauseButton.textContent="▶";pauseButton.setAttribute("aria-label","Resume game");pauseButton.setAttribute("aria-pressed","true");draw();
+  }else if(state==="paused"){
+    state="playing";startButton.textContent="Playing…";
+    gameElement.classList.remove("is-paused");pauseMenuElement.hidden=true;actionsElement.hidden=false;
+    highScoreSummary.hidden=true;
+    canvas.setAttribute("aria-label","Red Bounce Ball platform game. Move with arrow keys or A and D, jump with Space or Up, collect coins, avoid monsters, and reach the flag.");
+    pauseButton.textContent="Ⅱ";pauseButton.setAttribute("aria-label","Pause game");pauseButton.setAttribute("aria-pressed","false");
+    animationFrame=requestAnimationFrame(tick);
+  }
+}
+function loseLife(){
+  lives--;livesElement.textContent=lives;
+  if(lives<=0){state="over";startButton.textContent="Play again";return}
+  var checkpoints=[58,650,1130,1640,2130];
+  player.x=checkpoints[Math.min(checkpoints.length-1,Math.floor(player.x/500))];player.y=200;player.vx=0;player.vy=0;cameraX=Math.max(0,player.x-width*.35);
+}
+function update(){
+  var oldX=player.x,oldY=player.y;
+  var pace=difficultyLevels[difficultyIndex].pace;
+  player.vx=(keys.right?3.7:0)-(keys.left?3.7:0);
+  if(keys.jump&&player.onGround){player.vy=-11;player.onGround=false;keys.jump=false}
+  player.vy=Math.min(player.vy+.48*pace,12);
+  player.x=Math.max(player.r,Math.min(worldWidth-player.r,player.x+player.vx*pace));
+  player.y+=player.vy*pace;player.onGround=false;
+  platforms.forEach(function(platform){
+    var overlapsX=player.x+player.r>platform.x&&player.x-player.r<platform.x+platform.w;
+    if(!overlapsX)return;
+    if(player.vy>=0&&oldY+player.r<=platform.y+5&&player.y+player.r>=platform.y){
+      player.y=platform.y-player.r;player.vy=0;player.onGround=true;
+    }else if(player.vy<0&&oldY-player.r>=platform.y+platform.h&&player.y-player.r<=platform.y+platform.h){
+      player.y=platform.y+platform.h+player.r;player.vy=0;
+    }else if(player.y+player.r>platform.y&&player.y-player.r<platform.y+platform.h){
+      if(player.vx>0&&oldX+player.r<=platform.x&&player.x+player.r>platform.x)player.x=platform.x-player.r;
+      if(player.vx<0&&oldX-player.r>=platform.x+platform.w&&player.x-player.r<platform.x+platform.w)player.x=platform.x+platform.w+player.r;
+    }
+  });
+  coins.forEach(function(coin){
+    if(!coin.taken&&Math.hypot(player.x-coin.x,player.y-coin.y)<player.r+16){
+      coin.taken=true;score++;scoreElement.textContent=score+" / "+startingCoins.length;recordHighScore();
+    }
+  });
+  spikes.forEach(function(spike){
+    if(player.x+player.r>spike.x&&player.x-player.r<spike.x+spike.w&&player.y+player.r>spike.y-24&&player.y-player.r<spike.y+5)loseLife();
+  });
+  enemies.forEach(function(enemy){
+    if(!enemy.alive)return;
+    enemy.x+=enemy.speed*enemy.direction*pace;
+    if(enemy.x<enemy.minX||enemy.x>enemy.maxX)enemy.direction*=-1;
+    var hitX=Math.abs(player.x-enemy.x)<player.r+18,hitY=Math.abs(player.y-(enemy.groundY-33))<player.r+17;
+    if(hitX&&hitY){
+      if(player.vy>0&&oldY+player.r<=enemy.groundY-50){enemy.alive=false;player.vy=-8}
+      else loseLife();
+    }
+  });
+  if(player.y-player.r>height)loseLife();
+  if(player.x>worldWidth-72){state="won";startButton.textContent="Play again"}
+  cameraX=Math.max(0,Math.min(worldWidth-width,player.x-width*.35));
+  progressElement.style.width=(player.x/worldWidth*100)+"%";
+  levelElement.textContent=Math.min(3,Math.floor(player.x/(worldWidth/3))+1)+"/3";
+}
+function drawBackground(){
+  var sky=ctx.createLinearGradient(0,0,0,height);
+  sky.addColorStop(0,"#193d2d");sky.addColorStop(.38,"#315838");sky.addColorStop(1,"#9f9b4c");
+  ctx.fillStyle=sky;ctx.fillRect(0,0,width,height);
+  var light=ctx.createRadialGradient(width*.52,100,8,width*.52,125,440);
+  light.addColorStop(0,"#ffe47a55");light.addColorStop(.38,"#d7c65a1c");light.addColorStop(1,"#e5e68b00");
+  ctx.fillStyle=light;ctx.fillRect(0,0,width,height);
+  ctx.fillStyle="#244532";ctx.beginPath();ctx.moveTo(0,190);
+  for(var ridge=0;ridge<=width+100;ridge+=100)ctx.quadraticCurveTo(ridge+50,132+(ridge%3)*9,ridge+100,190);
+  ctx.lineTo(width,height);ctx.lineTo(0,height);ctx.fill();
+  ctx.save();ctx.translate(-cameraX*.2,0);
+  for(var tree=-160;tree<worldWidth+220;tree+=220){
+    ctx.fillStyle="#553c28";ctx.fillRect(tree+55,94,25,240);
+    ctx.fillStyle="#183a2b";
+    [[tree+66,72,72],[tree+22,116,54],[tree+111,122,60],[tree+67,151,66]].forEach(function(crown){
+      ctx.beginPath();ctx.arc(crown[0],crown[1],crown[2],0,Math.PI*2);ctx.fill();
+    });
+    ctx.fillStyle="#3f7137";
+    [[tree+27,83,46],[tree+98,77,49],[tree+63,42,55],[tree+119,145,38]].forEach(function(crown){
+      ctx.beginPath();ctx.arc(crown[0],crown[1],crown[2],0,Math.PI*2);ctx.fill();
+    });
+    [[tree+18,76,15],[tree+54,31,13],[tree+104,59,15],[tree+91,111,12],[tree+127,137,10]].forEach(function(leaf,index){
+      ctx.fillStyle=index%2?"#a8cd4c":"#72a83b";
+      ctx.beginPath();ctx.ellipse(leaf[0],leaf[1],leaf[2],leaf[2]*.52,-.55,0,Math.PI*2);ctx.fill();
+    });
+  }
+  ctx.restore();
+  ctx.fillStyle="#312b22";ctx.fillRect(0,126,width,height-126);
+  var stoneColors=["#59432d","#66503a","#493b2c","#735438","#51412f"];
+  for(var row=0;row<7;row++){
+    var stoneY=132+row*43,offset=row%2?34:-12;
+    for(var stoneX=offset;stoneX<width+70;stoneX+=72){
+      var shade=((Math.floor(stoneX/72)+row*3)%stoneColors.length+stoneColors.length)%stoneColors.length;
+      ctx.fillStyle=stoneColors[shade];ctx.beginPath();
+      ctx.moveTo(stoneX+4,stoneY+3);ctx.lineTo(stoneX+12,stoneY-2);
+      ctx.lineTo(stoneX+64,stoneY);ctx.lineTo(stoneX+70,stoneY+8);
+      ctx.lineTo(stoneX+66,stoneY+34);ctx.lineTo(stoneX+58,stoneY+40);
+      ctx.lineTo(stoneX+8,stoneY+38);ctx.lineTo(stoneX+2,stoneY+30);
+      ctx.closePath();ctx.fill();
+      ctx.strokeStyle="#231f19";ctx.lineWidth=3;ctx.stroke();
+      ctx.strokeStyle="#98744b";ctx.lineWidth=2;ctx.beginPath();
+      ctx.moveTo(stoneX+13,stoneY+5);ctx.lineTo(stoneX+57,stoneY+4);ctx.stroke();
+      ctx.fillStyle="#a0845b";ctx.globalAlpha=.55;
+      ctx.beginPath();ctx.ellipse(stoneX+20,stoneY+23,4,2,-.3,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.ellipse(stoneX+53,stoneY+30,3,2,.4,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=1;
+    }
+  }
+  var edgeLight=ctx.createLinearGradient(0,0,width,0);
+  edgeLight.addColorStop(0,"#f7d35a55");edgeLight.addColorStop(.14,"#f7d35a00");
+  edgeLight.addColorStop(.86,"#f7d35a00");edgeLight.addColorStop(1,"#f7d35a44");
+  ctx.fillStyle=edgeLight;ctx.fillRect(0,0,width,height);
+  ctx.strokeStyle="#183b25";ctx.lineWidth=7;ctx.lineCap="round";
+  for(var vine=22;vine<width;vine+=158){
+    ctx.beginPath();ctx.moveTo(vine,0);ctx.bezierCurveTo(vine+20,25,vine-13,51,vine+9,82);ctx.stroke();
+    ctx.fillStyle="#84b63e";ctx.beginPath();
+    ctx.ellipse(vine-2,29,12,5,-.7,0,Math.PI*2);ctx.ellipse(vine+13,49,11,5,.7,0,Math.PI*2);
+    ctx.ellipse(vine+2,67,10,4,-.6,0,Math.PI*2);ctx.fill();
+  }
+}
+function drawPlatforms(){
+  platforms.forEach(function(platform){
+    var x=platform.x-cameraX;if(x+platform.w<0||x>width)return;
+    var dirt=ctx.createLinearGradient(0,platform.y,0,platform.y+platform.h);
+    dirt.addColorStop(0,"#815631");dirt.addColorStop(.18,"#69472c");dirt.addColorStop(1,"#332b22");
+    ctx.fillStyle=dirt;ctx.fillRect(x,platform.y,platform.w,platform.h);
+    ctx.fillStyle="#29271e";ctx.fillRect(x,platform.y+platform.h-5,platform.w,5);
+    for(var stone=x+12;stone<x+platform.w-8;stone+=34){
+      var shade=Math.floor(stone)%2?"#906641":"#60472f";
+      var stoneTop=platform.h<28?platform.y+8:platform.y+18;
+      ctx.fillStyle=shade;ctx.beginPath();
+      ctx.moveTo(stone-10,stoneTop+4);ctx.lineTo(stone-5,stoneTop-3);ctx.lineTo(stone+7,stoneTop-2);
+      ctx.lineTo(stone+13,stoneTop+5);ctx.lineTo(stone+8,stoneTop+13);ctx.lineTo(stone-7,stoneTop+13);
+      ctx.closePath();ctx.fill();
+      if(platform.h>=28){
+        ctx.fillStyle="#bc9663";ctx.globalAlpha=.7;ctx.fillRect(stone-4,stoneTop,5,2);
+        ctx.fillStyle="#a39174";ctx.beginPath();ctx.arc(stone+17,platform.y+52,3,0,Math.PI*2);ctx.fill();
+        ctx.globalAlpha=1;
+      }
+    }
+    ctx.fillStyle="#376625";ctx.fillRect(x-3,platform.y-1,platform.w+6,10);
+    ctx.fillStyle="#73b92d";ctx.fillRect(x-3,platform.y-3,platform.w+6,5);
+    ctx.fillStyle="#b8ee4b";ctx.fillRect(x-3,platform.y-3,platform.w+6,2);
+    for(var grass=x+5;grass<x+platform.w;grass+=13){
+      ctx.strokeStyle=grass%3?"#8ed539":"#d0f66a";ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(grass,platform.y+5);ctx.lineTo(grass-4,platform.y-3);
+      ctx.moveTo(grass+2,platform.y+5);ctx.lineTo(grass+7,platform.y-5);ctx.stroke();
+    }
+  });
+}
+function drawSpikes(){
+  spikes.forEach(function(spike){
+    var x=spike.x-cameraX;if(x+spike.w<0||x>width)return;
+    for(var tooth=0;tooth<4;tooth++){
+      var left=x+tooth*13;
+      ctx.fillStyle="#4b3529";ctx.beginPath();ctx.moveTo(left,spike.y+2);ctx.lineTo(left+7,spike.y-24);ctx.lineTo(left+14,spike.y+2);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#e9dfc2";ctx.beginPath();ctx.moveTo(left+2,spike.y);ctx.lineTo(left+7,spike.y-20);ctx.lineTo(left+12,spike.y);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#fff7df";ctx.beginPath();ctx.moveTo(left+6,spike.y-16);ctx.lineTo(left+7,spike.y-20);ctx.lineTo(left+9,spike.y-14);ctx.closePath();ctx.fill();
+    }
+  });
+}
+function drawCoin(coin){
+  if(coin.taken)return;
+  var x=coin.x-cameraX;
+  ctx.save();ctx.shadowColor="#ffdc3d";ctx.shadowBlur=14;
+  ctx.fillStyle="#a85016";ctx.beginPath();ctx.arc(x,coin.y+1,14,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#ffbd2e";ctx.beginPath();ctx.arc(x,coin.y,12,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#ffe76a";ctx.beginPath();ctx.arc(x,coin.y,9,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="#fff6bb";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,coin.y,9,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle="#ed9f21";ctx.beginPath();ctx.moveTo(x-6,coin.y+4);ctx.lineTo(x-5,coin.y-3);
+  ctx.lineTo(x-2,coin.y);ctx.lineTo(x,coin.y-5);ctx.lineTo(x+3,coin.y);
+  ctx.lineTo(x+6,coin.y-3);ctx.lineTo(x+6,coin.y+4);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#fff7c0";ctx.fillRect(x-5,coin.y-6,2,2);
+  ctx.restore();
+}
+function drawEnemy(enemy){
+  if(!enemy.alive)return;
+  var x=enemy.x-cameraX,y=enemy.groundY-28;
+  ctx.fillStyle="#343b3c";ctx.beginPath();ctx.roundRect(x-19,y-22,38,38,11);ctx.fill();
+  ctx.fillStyle="#f5f0d1";ctx.beginPath();ctx.arc(x-8,y-10,5,0,Math.PI*2);ctx.arc(x+8,y-10,5,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#252728";ctx.beginPath();ctx.arc(x-8,y-10,2,0,Math.PI*2);ctx.arc(x+8,y-10,2,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#222729";ctx.beginPath();ctx.roundRect(x-12,y,24,10,5);ctx.fill();
+  ctx.fillStyle="#fff8d8";ctx.fillRect(x-8,y,5,5);ctx.fillRect(x+3,y,5,5);
+  ctx.fillStyle="#ed9140";ctx.beginPath();ctx.moveTo(x-15,y-20);ctx.lineTo(x-11,y-31);ctx.lineTo(x-5,y-20);ctx.fill();
+  ctx.beginPath();ctx.moveTo(x+5,y-20);ctx.lineTo(x+11,y-31);ctx.lineTo(x+16,y-20);ctx.fill();
+}
+function drawPlayer(){
+  var x=player.x-cameraX,y=player.y;
+  if(Math.abs(player.vx)>.1){
+    ctx.save();ctx.globalAlpha=.28;ctx.fillStyle="#ffb629";
+    for(var spark=1;spark<=3;spark++){
+      var sparkX=x-Math.sign(player.vx)*spark*13;
+      ctx.beginPath();ctx.arc(sparkX,y+Math.sin(animationFrame/80+spark)*4,3.5-spark*.6,0,Math.PI*2);ctx.fill();
+    }
+    ctx.restore();
+  }
+  var ball=ctx.createRadialGradient(x-8,y-10,2,x,y,player.r+3);ball.addColorStop(0,"#ff6552");ball.addColorStop(.55,"#ed2923");ball.addColorStop(1,"#9f1117");
+  ctx.save();ctx.shadowColor="#ff4537";ctx.shadowBlur=9;ctx.fillStyle=ball;ctx.beginPath();ctx.arc(x,y,player.r,0,Math.PI*2);ctx.fill();ctx.restore();
+  ctx.strokeStyle="#781318";ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,player.r,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle="#421314";ctx.beginPath();ctx.ellipse(x-8,y-10,6,3,-.25,0,Math.PI*2);ctx.ellipse(x+8,y-10,6,3,.25,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.ellipse(x-7,y-4,5.4,7,0,0,Math.PI*2);ctx.ellipse(x+7,y-4,5.4,7,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#48c948";ctx.beginPath();ctx.arc(x-6,y-3,3,0,Math.PI*2);ctx.arc(x+8,y-3,3,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#151515";ctx.beginPath();ctx.arc(x-6,y-3,1.7,0,Math.PI*2);ctx.arc(x+8,y-3,1.7,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x-7,y-5,1.2,0,Math.PI*2);ctx.arc(x+7,y-5,1.2,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="#451313";ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y+3,10,.18,Math.PI-.18);ctx.stroke();
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x,y+11,4,0,Math.PI);ctx.fill();
+}
+function drawGoal(){
+  var x=worldWidth-72-cameraX;
+  ctx.fillStyle="#f4f1d2";ctx.fillRect(x,245,6,115);
+  ctx.fillStyle="#f7ca36";ctx.beginPath();ctx.moveTo(x+6,248);ctx.lineTo(x+57,263);ctx.lineTo(x+6,281);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#fff4b1";ctx.beginPath();ctx.arc(x+4,242,7,0,Math.PI*2);ctx.fill();
+}
+function draw(){
+  ctx.clearRect(0,0,width,height);drawBackground();
+  ctx.save();drawPlatforms();drawSpikes();coins.forEach(drawCoin);enemies.forEach(drawEnemy);drawGoal();drawPlayer();ctx.restore();
+  if(state!=="playing"){
+    ctx.fillStyle="#173f32b8";ctx.fillRect(0,0,width,height);
+    ctx.textAlign="center";ctx.fillStyle="#fff";ctx.font=state==="ready"?"900 38px system-ui":"800 29px system-ui";
+    ctx.fillText(state==="ready"?"Red Bounce Ball":state==="paused"?"Paused":state==="won"?"You made it!":"Try again!",width/2,height/2-9);
+    ctx.fillStyle="#f1f7df";ctx.font="16px system-ui";
+    ctx.fillText(state==="ready"?"Click here or press Start adventure to play":state==="paused"?"Click the game screen or press Resume to continue":state==="won"?"You collected "+score+" coins!":"You ran out of lives. The forest awaits!",width/2,height/2+25);
+  }
+}
+function tick(){
+  if(state!=="playing")return;
+  update();draw();
+  if(state==="playing")animationFrame=requestAnimationFrame(tick);
+}
+function setControl(control,pressed){
+  if(control==="left")keys.left=pressed;
+  if(control==="right")keys.right=pressed;
+  if(control==="jump"&&pressed)keys.jump=true;
+}
+window.addEventListener("keydown",function(event){
+  if(event.key==="Escape"||event.key==="p"||event.key==="P"){togglePause();event.preventDefault();return}
+  if(["ArrowLeft","a","A"].indexOf(event.key)>=0){keys.left=true;event.preventDefault()}
+  if(["ArrowRight","d","D"].indexOf(event.key)>=0){keys.right=true;event.preventDefault()}
+  if(["ArrowUp"," ","w","W"].indexOf(event.key)>=0){if(!event.repeat)keys.jump=true;event.preventDefault()}
+});
+window.addEventListener("keyup",function(event){
+  if(["ArrowLeft","a","A"].indexOf(event.key)>=0)keys.left=false;
+  if(["ArrowRight","d","D"].indexOf(event.key)>=0)keys.right=false;
+});
+canvas.addEventListener("click",function(){
+  if(state==="ready")start();
+  else if(state==="paused")togglePause();
+});
+window.addEventListener("blur",function(){keys.left=false;keys.right=false;keys.jump=false});
+document.querySelectorAll("[data-control]").forEach(function(button){
+  var control=button.dataset.control;
+  button.addEventListener("pointerdown",function(event){event.preventDefault();button.setPointerCapture(event.pointerId);setControl(control,true)});
+  ["pointerup","pointercancel","lostpointercapture"].forEach(function(type){button.addEventListener(type,function(){setControl(control,false)})});
+});
+startButton.addEventListener("click",start);restartButton.addEventListener("click",reset);pauseButton.addEventListener("click",togglePause);
+difficultyButton.addEventListener("click",function(){
+  difficultyIndex=(difficultyIndex+1)%difficultyLevels.length;
+  updateDifficultyControls();
+});
+highScoreButton.addEventListener("click",function(){
+  highScoreSummary.hidden=!highScoreSummary.hidden;
+  if(!highScoreSummary.hidden)showHighScores();
+});
+if(!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){
+    this.beginPath();this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);
+    this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);return this;
+  };
+}
+loadHighScores();
+reset();
+</script>
+</body>
+</html>
